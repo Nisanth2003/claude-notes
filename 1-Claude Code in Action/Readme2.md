@@ -1,47 +1,121 @@
-Claude Code in Action
+# Claude Code in Action
 
-some internal tools that claude code already uses.
+## What Claude Code Can Do
 
-![My Image3](./assets/image3.png)
+Claude Code is an agentic coding tool that uses a set of internal tools to autonomously find, fix, and explain code problems.
 
-Example 1 :-
-![My Image4](./assets/image4.png)
+---
 
-Solution:-
-![My Image5](./assets/image5.png)
+## Example 1 — Bug Finding & Fixing
 
-you can see here it is using different tools to find and fix it.
-![My Image6](./assets/image6.png)
+Claude uses different tools to locate and fix bugs in your codebase.
 
-Example 2:-
-![My Image7](./assets/image7.png)
+> **See:** `image3.png`, `image4.png` (problem), `image5.png` (solution), `image6.png` (tool usage)
 
-Solution:-
+It uses tools like file search, code reading, and editing in sequence to diagnose and resolve issues — you can see each tool call it makes along the way.
 
-this is the dataset
-he has 
-![My Image8](./assets/image8.png)
+---
 
-claude not only writes into notebook it also execute code into different cellsand the ressults of those execution.
-![My Image9](./assets/image9.png)
+## Example 2 — Working with Notebooks & Datasets
 
-Example 3:- where claude has been given some new set of tools
-![My Image10](./assets/image10.png)
+Claude can work with Jupyter notebooks — not just writing code into cells, but also **executing** them and reading the results of those executions.
 
-Solution:-
-![My Image11](./assets/image11.png) ![My Image12](./assets/image12.png) 
+> **See:** `image7.png` (problem), `image8.png` (dataset), `image9.png` (notebook execution)
 
- ![My Image13](./assets/image13.png) 
+Useful for data analysis tasks where you want Claude to explore a dataset and report findings end-to-end.
 
-Example 4:-claude code can run inside of the github action where it will be executed automatically based upon certain event.like creating a pull request or when directly mentioned inside an issue  
-![My Image14](./assets/image14.png)
+---
 
-when claude code runs on github not only its get to view and run your code ,but it also get a access to new set of tools interacting with github ,like ability to create comments or create commits or pull request and so on.one example is that you can use this to automatically review the pull request example.
-![My Image15](./assets/image15.png)
+## Example 3 — Custom Tool Sets
 
-for installation 
+You can give Claude a new set of tools beyond its defaults, expanding what it can interact with.
 
-If you're making use of AWS Bedrock or Google Cloud Vertex, there is some additional setup:
+> **See:** `image10.png` (setup), `image11.png`, `image12.png`, `image13.png` (solution steps)
 
-Special directions for AWS Bedrock: https://code.claude.com/docs/en/amazon-bedrock
-Special directions for Google Cloud Vertex: https://code.claude.com/docs/en/google-vertex-ai
+---
+
+## Example 4 — Claude Code Inside GitHub Actions
+
+Claude Code can run inside a GitHub Action and be **triggered automatically** based on events like:
+- Creating a pull request
+- Being mentioned directly inside an issue (`@claude`)
+
+> **See:** `image14.png` (trigger setup), `image15.png` (PR review example)
+
+When running on GitHub, Claude gets access to additional GitHub-specific tools:
+- Creating comments
+- Creating commits
+- Opening pull requests
+
+**Common use case:** Automatically review every pull request when it's opened.
+
+---
+
+## Integration Options
+
+### Option 1 — Call the API directly in a workflow step
+
+```yaml
+- name: Run Claude
+  env:
+    ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+  run: |
+    curl https://api.anthropic.com/v1/messages \
+      -H "x-api-key: $ANTHROPIC_API_KEY" \
+      -H "anthropic-version: 2023-06-01" \
+      -H "content-type: application/json" \
+      -d '{
+        "model": "claude-sonnet-4-20250514",
+        "max_tokens": 1024,
+        "messages": [{"role": "user", "content": "Review this PR for issues"}]
+      }'
+```
+
+---
+
+### Option 2 — Use the official `claude-code-action`
+
+Lets team members tag `@claude` in PR comments and get a response.
+
+```yaml
+name: Claude PR Review
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  claude:
+    if: contains(github.event.comment.body, '@claude')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+```
+
+---
+
+### Option 3 — Autonomous code changes
+
+Claude can make code changes itself — e.g., fix failing tests and commit the result.
+
+```yaml
+- uses: anthropics/claude-code-action@v1
+  with:
+    anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+    prompt: "Fix any failing tests and commit the result"
+```
+
+---
+
+## Setup
+
+1. Add `ANTHROPIC_API_KEY` to **Settings → Secrets and variables → Actions**
+2. Reference it as `${{ secrets.ANTHROPIC_API_KEY }}`
+
+---
+
+## Cloud Provider Docs
+
+- **AWS Bedrock:** https://code.claude.com/docs/en/amazon-bedrock
+- **Google Cloud Vertex:** https://code.claude.com/docs/en/google-vertex-ai
